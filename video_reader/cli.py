@@ -4,6 +4,7 @@
 
 Dependencies:
 - Depends on `video_reader.models` for state values displayed by commands.
+- Depends on `video_reader.pipeline` for executing the task pipeline.
 - Depends on `video_reader.state_store` for reading and writing task state.
 """
 
@@ -11,7 +12,8 @@ from pathlib import Path
 
 import typer
 
-from video_reader.models import STEP_ORDER, TaskState
+from video_reader.models import ProcessingState, STEP_ORDER, TaskState
+from video_reader.pipeline import Pipeline
 from video_reader.state_store import StateStore
 
 app = typer.Typer(help="Understand local videos with a resumable file-based pipeline.")
@@ -32,7 +34,18 @@ def init(input_video: Path, output: Path = typer.Option(..., "--output", "-o")) 
 
 @app.command()
 def run(task_dir: Path) -> None:
-    typer.echo(f"run {task_dir}")
+    state = StateStore(task_dir).read()
+    if state.status == ProcessingState.FINISHED:
+        typer.echo("任务已完成。")
+        return
+    if state.status == ProcessingState.PROCESSING:
+        typer.echo("检测到上次可能异常退出，将按 state.json 继续执行。")
+
+    Pipeline().run(task_dir)
+    final_state = StateStore(task_dir).read()
+    typer.echo(f"状态: {final_state.status.value}")
+    if final_state.stop_reason:
+        typer.echo(f"停止原因: {final_state.stop_reason}")
 
 
 @app.command()

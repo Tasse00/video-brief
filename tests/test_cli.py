@@ -56,3 +56,15 @@ def test_status_shows_next_step(tmp_path):
     assert result.exit_code == 0
     assert "状态: pending" in result.output
     assert "下一个步骤: downsample" in result.output
+
+
+def test_report_prints_existing_summary(tmp_path):
+    runner = CliRunner()
+    task_dir = tmp_path / "task"
+    task_dir.mkdir()
+    (task_dir / "video_summary.md").write_text("# 视频理解报告\n", encoding="utf-8")
+
+    result = runner.invoke(app, ["report", str(task_dir)])
+
+    assert result.exit_code == 0
+    assert "# 视频理解报告" in result.output
