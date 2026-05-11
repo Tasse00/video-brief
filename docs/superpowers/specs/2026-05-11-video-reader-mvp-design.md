@@ -217,9 +217,10 @@ ffmpeg -i "${INPUT}" \
 
 ### make_chunks
 
-- 输入：`frames/*.jpg`、`segments.json`
+- 输入：`downsampled.mp4`、`frames/*.jpg`、`segments.json`
 - 输出：`chunks/000001.json` 等
-- 实现：按 `CHUNK_DURATION_SECONDS` 固定窗口切分，默认 120 秒。
+- 实现：先从 `downsampled.mp4` 读取完整视频时长等元信息，再按 `CHUNK_DURATION_SECONDS` 固定窗口切分，默认 120 秒。
+- 切分范围必须覆盖完整视频时长。即使最后一个窗口内没有帧或字幕，也要生成对应 chunk。
 - 格式：
 
 ```json
@@ -236,7 +237,7 @@ ffmpeg -i "${INPUT}" \
 }
 ```
 
-校验：至少生成一个 chunk。
+校验：至少生成一个 chunk，且 chunk 时间范围覆盖完整视频时长。
 
 ### process_chunks
 
