@@ -16,6 +16,7 @@ Video Reader 是一个 Python CLI 工具，用于把一个本地视频处理成�
 - 每个步骤成功后立即持久化状态。
 - 真实本地处理：ffmpeg 下采样、抽帧、faster-whisper ASR、固定时间窗口 chunk。
 - 占位理解：chunk description 写入明确占位文案，summary 基于占位内容生成 Markdown。
+- 根目录维护 `.env.example`，列出全部环境变量默认值，并用中文注释说明每个变量的用途、可选值或单位。
 
 本阶段不实现：
 
@@ -146,13 +147,24 @@ video_reader/
 
 ## 配置设计
 
-`.env` 由 `pydantic-settings` 读取。第一版配置集中在本地视频处理和 ASR：
+`.env` 由 `pydantic-settings` 读取。第一版配置集中在本地视频处理和 ASR。所有环境变量必须同步维护在根目录 `.env.example` 中，并且每个变量前必须有中文注释说明用途、推荐值、可选值或单位。
+
+`.env.example` 内容：
 
 ```env
+# faster-whisper 模型名称。可选值包括 tiny、base、small、medium、large-v3；默认使用 large-v3 以优先保证识别质量。
 MODEL_NAME=large-v3
+
+# faster-whisper 推理设备。CPU 环境使用 cpu；NVIDIA GPU 环境可使用 cuda。
 DEVICE=cpu
+
+# faster-whisper 计算精度。Apple Silicon / CPU 推荐 int8；NVIDIA GPU 推荐 float16。
 COMPUTE_TYPE=int8
+
+# 抽帧间隔，单位为秒。默认每 5 秒抽取 1 帧。
 FRAME_INTERVAL_SECONDS=5
+
+# Chunk 固定时间窗口长度，单位为秒。默认每 120 秒生成一个 chunk。
 CHUNK_DURATION_SECONDS=120
 ```
 
