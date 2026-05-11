@@ -96,6 +96,7 @@ instructions
 ## 你的任务
 ... （产出本 chunk 的 description）
 ```
+
 user message
 ```
 ## 前 N 个 Chunk 的理解
@@ -129,3 +130,9 @@ Chunk 对应的音频内容
 - 00:12:13-00:12:18: 讲解代码结构和async关键字的作用
 - ...
 ```
+
+## 已决定的技术选型
+- 使用 faster-whipser 进行 asr （已安装）
+- 使用 typer 开发 cli 程序 （已安装）
+- 使用 pydantic-settings 读取 .env 中的配置
+- 所有环境变量在 .env.example 中维护
