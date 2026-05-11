@@ -1,7 +1,7 @@
 [project]
 name = "video-reader"
 version = "0.1.0"
-description = "Add your description here"
+description = "CLI tool for understanding local video content through a resumable file-based pipeline"
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
@@ -10,3 +10,15 @@ dependencies = [
     "pydantic-settings>=2.14.1",
     "typer[all]>=0.25.1",
 ]
+
+[project.scripts]
+video-reader = "video_reader.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.4.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
