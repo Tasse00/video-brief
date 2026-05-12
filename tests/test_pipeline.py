@@ -1,7 +1,9 @@
 from pathlib import Path
 
+from video_reader.config import Settings
 from video_reader.models import ProcessingState, StepName, TaskState
-from video_reader.pipeline import Pipeline, StepDefinition
+from video_reader.paths import TaskPaths
+from video_reader.pipeline import Pipeline, PipelineContext, StepDefinition, default_steps
 from video_reader.state_store import StateStore
 
 
@@ -50,3 +52,42 @@ def test_pipeline_records_failure_and_stops(tmp_path):
     assert state.current_step == StepName.DOWNSAMPLE
     assert state.steps[StepName.DOWNSAMPLE] is False
     assert state.stop_reason == "downsample failed: boom"
+
+
+def test_pipeline_prints_step_progress(tmp_path, capsys):
+    store = StateStore(tmp_path)
+    store.write(TaskState.create(input_video=Path("/tmp/input.mp4")))
+
+    pipeline = Pipeline(
+        [
+            StepDefinition(StepName.DOWNSAMPLE, lambda _context: None),
+            StepDefinition(StepName.EXTRACT_FRAMES, lambda _context: None),
+        ]
+    )
+
+    pipeline.run(tmp_path)
+
+    output = capsys.readouterr().out
+    assert "开始步骤: downsample" in output
+    assert "完成步骤: downsample" in output
+    assert "开始步骤: extract_frames" in output
+    assert "完成步骤: extract_frames" in output
+
+
+def test_default_process_chunk_step_uses_vlm_understanding(tmp_path, monkeypatch):
+    store = StateStore(tmp_path)
+    store.write(TaskState.create(input_video=Path("/tmp/input.mp4")))
+    paths = TaskPaths(tmp_path)
+    context = PipelineContext(paths=paths, state_store=store, settings=Settings(_env_file=None))
+    called = {}
+
+    def fake_run(received_paths, received_settings):
+        called["task_dir"] = received_paths.task_dir
+        called["model"] = received_settings.vlm_model
+
+    monkeypatch.setattr("video_reader.pipeline.vlm_understanding.run", fake_run)
+
+    process_step = next(step for step in default_steps() if step.name == StepName.PROCESS_CHUNKS)
+    process_step.runner(context)
+
+    assert called == {"task_dir": tmp_path, "model": "qwen2.5-vl"}

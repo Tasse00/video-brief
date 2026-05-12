@@ -18,7 +18,7 @@ from video_reader.config import Settings
 from video_reader.models import ProcessingState, StepName
 from video_reader.paths import TaskPaths
 from video_reader.state_store import StateStore
-from video_reader.steps import asr, chunks, downsample, frames, placeholder_understanding, summary
+from video_reader.steps import asr, chunks, downsample, frames, summary, vlm_understanding
 
 
 @dataclass(frozen=True)
@@ -52,7 +52,10 @@ def default_steps() -> list[StepDefinition]:
             StepName.MAKE_CHUNKS,
             lambda context: chunks.run(context.paths, context.settings.chunk_duration_seconds),
         ),
-        StepDefinition(StepName.PROCESS_CHUNKS, lambda context: placeholder_understanding.run(context.paths)),
+        StepDefinition(
+            StepName.PROCESS_CHUNKS,
+            lambda context: vlm_understanding.run(context.paths, context.settings),
+        ),
         StepDefinition(
             StepName.SUMMARY,
             lambda context: summary.run(context.paths, str(context.state_store.read().input_video)),
@@ -87,11 +90,15 @@ class Pipeline:
 
             try:
                 state_store.mark_step_running(definition.name)
+                print(f"[pipeline] 开始步骤: {definition.name.value}", flush=True)
                 definition.runner(context)
                 state_store.mark_step_complete(definition.name)
+                print(f"[pipeline] 完成步骤: {definition.name.value}", flush=True)
             except KeyboardInterrupt:
+                print(f"[pipeline] 步骤中断: {definition.name.value}", flush=True)
                 state_store.mark_step_failed(definition.name, f"{definition.name.value} interrupted")
                 return
             except Exception as exc:
+                print(f"[pipeline] 步骤失败: {definition.name.value} ({exc})", flush=True)
                 state_store.mark_step_failed(definition.name, f"{definition.name.value} failed: {exc}")
                 return

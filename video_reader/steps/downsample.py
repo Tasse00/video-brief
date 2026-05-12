@@ -36,8 +36,10 @@ def run(paths: TaskPaths, input_video: Path) -> None:
         "0:a:0",
         str(paths.downsampled_video),
     ]
-    result = subprocess.run(cmd, check=False, capture_output=True, text=True)
+    print(f"[downsample] 开始执行 ffmpeg，下采样输出到: {paths.downsampled_video}", flush=True)
+    result = subprocess.run(cmd, check=False)
     if result.returncode != 0:
-        raise RuntimeError(f"ffmpeg downsample failed: {result.stderr.strip()}")
+        raise RuntimeError(f"ffmpeg downsample failed with exit code {result.returncode}")
     if not paths.downsampled_video.exists() or paths.downsampled_video.stat().st_size == 0:
         raise RuntimeError("ffmpeg downsample produced no output file")
+    print("[downsample] ffmpeg 下采样完成", flush=True)

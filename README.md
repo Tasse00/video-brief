@@ -1,6 +1,6 @@
 # Video Reader
 
-Video Reader 是一个 Python CLI 工具，用于把本地视频处理成可阅读的视频理解报告。第一版采用显式任务目录保存 `state.json`、中间产物、处理进度和最终报告，支持失败后按状态继续执行。
+Video Reader 是一个 Python CLI 工具，用于把本地视频处理成可阅读的视频理解报告。任务目录保存 `state.json`、中间产物、处理进度和最终报告；`process_chunks` 步骤会调用远端 `llama-server` 提供的 OpenAI 风格 VLM API，对每个 chunk 生成视频内容理解。
 
 ## 快速开始
 
@@ -10,16 +10,19 @@ Video Reader 是一个 Python CLI 工具，用于把本地视频处理成可阅�
 cp .env.example .env
 ```
 
+至少确认以下 VLM 配置：
+
+```bash
+VLM_BASE_URL=http://127.0.0.1:8080/v1
+VLM_MODEL=qwen2.5-vl
+VLM_TIMEOUT_SECONDS=300
+VLM_PREVIOUS_CHUNK_COUNT=2
+```
+
 创建任务：
 
 ```bash
 video-reader init /path/to/input.mp4 -o understand-video-260511171040
-```
-
-查看状态：
-
-```bash
-video-reader status understand-video-260511171040
 ```
 
 运行处理：
@@ -27,6 +30,8 @@ video-reader status understand-video-260511171040
 ```bash
 video-reader run understand-video-260511171040
 ```
+
+`run` 会在标准输出中实时打印当前步骤；其中 `downsample` 会直接透传 `ffmpeg` 日志，`asr` 会逐段打印识别进度，`process_chunks` 会按顺序打印跳过和处理的 chunk。
 
 查看报告：
 
@@ -46,11 +51,11 @@ task_dir/
   video_summary.md
 ```
 
-`state.json` 是唯一进度事实来源。`run` 不根据已有产物自动修复状态；如果某一步是未完成状态，就执行该步骤并覆盖自己的产物。
+`state.json` 是唯一进度事实来源。`run` 会根据状态继续未完成步骤；`process_chunks` 会在重新执行时重置非连续完成的 tail chunk，并重新调用远端 VLM 生成 chunk 描述。
 
 ## 模块列表
 
 | 模块 | 职责 |
 | --- | --- |
-| `video_reader` | CLI、配置、状态模型、任务路径、状态持久化和 pipeline 调度 |
-| `video_reader.steps` | 下采样、抽帧、ASR、chunk 生成、占位理解和报告生成步骤 |
+| `video_reader` | CLI、配置、状态模型、任务路径、VLM 调用、状态持久化和 pipeline 调度 |
+| `video_reader.steps` | 下采样、抽帧、ASR、chunk 生成、VLM 理解和报告生成步骤 |
