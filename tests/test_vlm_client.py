@@ -22,7 +22,7 @@ class FakeResponse:
         return False
 
 
-def test_vlm_client_returns_first_message_text(monkeypatch):
+def test_vlm_client_complete_returns_first_message_text(monkeypatch):
     captured = {}
 
     def fake_urlopen(request, timeout):
@@ -38,21 +38,21 @@ def test_vlm_client_returns_first_message_text(monkeypatch):
 
     client = VlmClient(
         base_url="http://127.0.0.1:8080/v1",
-        model="qwen2.5-vl",
+        model="gpt-4.1-mini",
         timeout_seconds=300,
         api_key="secret",
     )
-    text = client.describe_chunk([{"role": "system", "content": "prompt"}])
+    text = client.complete([{"role": "system", "content": "prompt"}])
 
     assert text == "画面主体:\n- 主持人展示幻灯片。"
     assert captured["url"] == "http://127.0.0.1:8080/v1/chat/completions"
     assert captured["timeout"] == 300
     assert captured["auth"] == "Bearer secret"
-    assert captured["model"] == "qwen2.5-vl"
+    assert captured["model"] == "gpt-4.1-mini"
     assert captured["messages"] == [{"role": "system", "content": "prompt"}]
 
 
-def test_vlm_client_raises_on_http_error(monkeypatch):
+def test_vlm_client_complete_raises_on_http_error(monkeypatch):
     def fake_urlopen(request, timeout):
         raise urllib.error.HTTPError(
             url=request.full_url,
@@ -63,29 +63,29 @@ def test_vlm_client_raises_on_http_error(monkeypatch):
         )
 
     monkeypatch.setattr("urllib.request.urlopen", fake_urlopen)
-    client = VlmClient(base_url="http://127.0.0.1:8080/v1", model="qwen2.5-vl", timeout_seconds=300)
+    client = VlmClient(base_url="http://127.0.0.1:8080/v1", model="gpt-4.1-mini", timeout_seconds=300)
 
     with pytest.raises(RuntimeError, match="HTTP 500"):
-        client.describe_chunk([{"role": "system", "content": "prompt"}])
+        client.complete([{"role": "system", "content": "prompt"}])
 
 
-def test_vlm_client_raises_on_timeout(monkeypatch):
+def test_vlm_client_complete_raises_on_timeout(monkeypatch):
     def fake_urlopen(request, timeout):
         raise socket.timeout("timed out")
 
     monkeypatch.setattr("urllib.request.urlopen", fake_urlopen)
-    client = VlmClient(base_url="http://127.0.0.1:8080/v1", model="qwen2.5-vl", timeout_seconds=300)
+    client = VlmClient(base_url="http://127.0.0.1:8080/v1", model="gpt-4.1-mini", timeout_seconds=300)
 
     with pytest.raises(RuntimeError, match="timed out"):
-        client.describe_chunk([{"role": "system", "content": "prompt"}])
+        client.complete([{"role": "system", "content": "prompt"}])
 
 
-def test_vlm_client_raises_when_content_is_empty(monkeypatch):
+def test_vlm_client_complete_raises_when_content_is_empty(monkeypatch):
     def fake_urlopen(request, timeout):
         return FakeResponse({"choices": [{"message": {"content": "   "}}]})
 
     monkeypatch.setattr("urllib.request.urlopen", fake_urlopen)
-    client = VlmClient(base_url="http://127.0.0.1:8080/v1", model="qwen2.5-vl", timeout_seconds=300)
+    client = VlmClient(base_url="http://127.0.0.1:8080/v1", model="gpt-4.1-mini", timeout_seconds=300)
 
     with pytest.raises(RuntimeError, match="empty text"):
-        client.describe_chunk([{"role": "system", "content": "prompt"}])
+        client.complete([{"role": "system", "content": "prompt"}])

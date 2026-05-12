@@ -1,6 +1,6 @@
 """
 @file vlm_client.py
-@description Sends OpenAI-compatible chat completion requests to the configured remote VLM service.
+@description Sends OpenAI-compatible chat completion requests to configured remote model services.
 
 Dependencies: none
 """
@@ -20,7 +20,7 @@ class VlmClient:
     timeout_seconds: int
     api_key: str | None = None
 
-    def describe_chunk(self, messages: list[dict[str, Any]]) -> str:
+    def complete(self, messages: list[dict[str, Any]]) -> str:
         payload = json.dumps({"model": self.model, "messages": messages}).encode("utf-8")
         headers = {"Content-Type": "application/json"}
         if self.api_key:

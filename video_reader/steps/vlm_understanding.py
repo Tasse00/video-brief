@@ -90,7 +90,7 @@ def run(paths: TaskPaths, settings: Settings) -> None:
         )
 
         try:
-            chunk.chunk_description = client.describe_chunk(messages)
+            chunk.chunk_description = client.complete(messages)
         except Exception as exc:
             raise RuntimeError(f"chunk {chunk.idx} failed: {exc}") from exc
 

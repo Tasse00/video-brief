@@ -49,7 +49,7 @@ def test_run_resets_non_contiguous_tail_and_reprocesses_from_first_gap(tmp_path,
         def __init__(self, **kwargs):
             pass
 
-        def describe_chunk(self, messages):
+        def complete(self, messages):
             described.append(messages[0]["content"])
             return f"generated-{len(described)}"
 
@@ -89,7 +89,7 @@ def test_run_stops_after_first_failed_chunk(tmp_path, monkeypatch):
         def __init__(self, **kwargs):
             pass
 
-        def describe_chunk(self, messages):
+        def complete(self, messages):
             raise RuntimeError(f"boom {messages[0]['content']}")
 
     monkeypatch.setattr("video_reader.steps.vlm_understanding.build_messages", fake_build_messages)
