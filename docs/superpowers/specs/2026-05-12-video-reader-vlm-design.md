@@ -220,15 +220,18 @@ VLM_API_KEY=
 处理规则：
 
 1. 按 chunk 文件名顺序读取所有 `chunks/*.json`。
-2. 在遇到第一个未完成 chunk 之前，前面连续已完成的 chunk 视为可信，可以跳过。
-3. 一旦遇到第一个未完成 chunk，从该 chunk 开始到结尾，后续所有 chunk 都按“需要重新顺序处理”对待。
-4. 即使后面的 chunk 原先 `processed=true` 且已有 `chunk_description`，也必须重新调用 VLM 并覆盖写回。
+2. 在真正开始处理前，先从头扫描一次 chunk 状态，识别“开头连续已完成 chunk”的最长前缀。
+3. 一旦遇到第一个未完成 chunk，则该位置之后的所有 chunk 都不再视为可信完成结果。
+4. 对于不属于这段“连续已完成前缀”的 chunk，无论原先是否写着 `processed=true` 或已有 `chunk_description`，都要先统一重置为未完成状态：
+   - `processed = false`
+   - `chunk_description = null`
+5. 状态重置完成后，前面连续已完成的 chunk 可以跳过；从第一个未完成 chunk 开始到结尾，按顺序重新处理。
 
 这样可以保证：
 
 - 当前 chunk 的理解永远建立在连续前文之上。
 - 续跑时不会产生断裂的上下文链。
-- 即使出现人工修改或历史遗留的“后面已完成、前面未完成”状态，也会在下次运行时自动被覆盖修正。
+- 即使出现人工修改或历史遗留的“后面已完成、前面未完成”状态，也会在每次步骤启动时先被清洗成一致状态。
 
 ## vlm_understanding 处理流程
 
@@ -236,9 +239,10 @@ VLM_API_KEY=
 
 1. 读取并排序所有 chunk 文件。
 2. 若没有 chunk 文件，抛出异常。
-3. 从头扫描，定位第一个未完成 chunk。
-4. 对于该断点之前连续已完成的 chunk，打印跳过日志。
-5. 从断点开始，按顺序逐个处理直到末尾：
+3. 从头扫描，识别开头连续已完成 chunk 的最长前缀。
+4. 将不属于该前缀的所有 chunk 统一重置为未完成状态，并原子写回文件。
+5. 对于该前缀中的 chunk，打印跳过日志。
+6. 从前缀结束后的第一个 chunk 开始，按顺序逐个处理直到末尾：
    - 读取当前 chunk。
    - 收集它前面最多 `VLM_PREVIOUS_CHUNK_COUNT` 个连续已完成 chunk 的 `chunk_description`。
    - 读取当前 chunk 的 `asr_segments`。
@@ -249,7 +253,7 @@ VLM_API_KEY=
      - `processed = true`
      - `chunk_description = <model output>`
    - 通过临时文件原子替换更新 chunk 文件。
-6. 若任一 chunk 处理失败，立即抛出异常并终止步骤。
+7. 若任一 chunk 处理失败，立即抛出异常并终止步骤。
 
 日志风格保持现有 pipeline 风格，例如：
 
