@@ -91,3 +91,27 @@ def test_default_process_chunk_step_uses_vlm_understanding(tmp_path, monkeypatch
     process_step.runner(context)
 
     assert called == {"task_dir": tmp_path, "model": "qwen2.5-vl"}
+
+
+def test_default_summary_step_uses_summary_settings(tmp_path, monkeypatch):
+    store = StateStore(tmp_path)
+    store.write(TaskState.create(input_video=Path("/tmp/input.mp4")))
+    paths = TaskPaths(tmp_path)
+    context = PipelineContext(paths=paths, state_store=store, settings=Settings(_env_file=None))
+    called = {}
+
+    def fake_run(received_paths, input_video, received_settings):
+        called["task_dir"] = received_paths.task_dir
+        called["input_video"] = input_video
+        called["model"] = received_settings.summary_model
+
+    monkeypatch.setattr("video_reader.pipeline.summary.run", fake_run)
+
+    summary_step = next(step for step in default_steps() if step.name == StepName.SUMMARY)
+    summary_step.runner(context)
+
+    assert called == {
+        "task_dir": tmp_path,
+        "input_video": "/tmp/input.mp4",
+        "model": "gpt-4.1-mini",
+    }

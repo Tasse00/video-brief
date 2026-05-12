@@ -58,7 +58,11 @@ def default_steps() -> list[StepDefinition]:
         ),
         StepDefinition(
             StepName.SUMMARY,
-            lambda context: summary.run(context.paths, str(context.state_store.read().input_video)),
+            lambda context: summary.run(
+                context.paths,
+                str(context.state_store.read().input_video),
+                context.settings,
+            ),
         ),
     ]
 
