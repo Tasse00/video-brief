@@ -10,13 +10,16 @@ Video Reader 是一个 Python CLI 工具，用于把本地视频处理成可阅�
 cp .env.example .env
 ```
 
-至少确认以下 VLM 配置：
+至少确认以下模型配置：
 
 ```bash
 VLM_BASE_URL=http://127.0.0.1:8080/v1
 VLM_MODEL=qwen2.5-vl
 VLM_TIMEOUT_SECONDS=300
 VLM_PREVIOUS_CHUNK_COUNT=2
+SUMMARY_BASE_URL=http://127.0.0.1:8080/v1
+SUMMARY_MODEL=gpt-4.1-mini
+SUMMARY_TIMEOUT_SECONDS=300
 ```
 
 创建任务：
@@ -31,7 +34,7 @@ video-reader init /path/to/input.mp4 -o understand-video-260511171040
 video-reader run understand-video-260511171040
 ```
 
-`run` 会在标准输出中实时打印当前步骤；其中 `downsample` 会直接透传 `ffmpeg` 日志，`asr` 会逐段打印识别进度，`process_chunks` 会按顺序打印跳过和处理的 chunk。
+`run` 会在标准输出中实时打印当前步骤；其中 `downsample` 会直接透传 `ffmpeg` 日志，`asr` 会逐段打印识别进度，`process_chunks` 会按顺序打印跳过和处理的 chunk，`summary` 会调用独立配置的总结模型生成最终报告。
 
 查看报告：
 
@@ -52,6 +55,8 @@ task_dir/
 ```
 
 `state.json` 是唯一进度事实来源。`run` 会根据状态继续未完成步骤；`process_chunks` 会在重新执行时重置非连续完成的 tail chunk，并重新调用远端 VLM 生成 chunk 描述。
+
+`process_chunks` 会访问远端 VLM 服务生成 chunk 理解；`summary` 会访问独立配置的总结模型，把所有 chunk 的 ASR 和内容理解整合为最终 Markdown 报告。
 
 ## 模块列表
 
