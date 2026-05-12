@@ -14,6 +14,10 @@ def test_settings_defaults():
     assert settings.vlm_timeout_seconds == 300
     assert settings.vlm_previous_chunk_count == 2
     assert settings.vlm_api_key is None
+    assert settings.summary_base_url == "http://127.0.0.1:8080/v1"
+    assert settings.summary_model == "gpt-4.1-mini"
+    assert settings.summary_timeout_seconds == 300
+    assert settings.summary_api_key is None
 
 
 def test_settings_read_vlm_env_values(monkeypatch):
@@ -30,3 +34,17 @@ def test_settings_read_vlm_env_values(monkeypatch):
     assert settings.vlm_timeout_seconds == 450
     assert settings.vlm_previous_chunk_count == 3
     assert settings.vlm_api_key == "secret-key"
+
+
+def test_settings_read_summary_env_values(monkeypatch):
+    monkeypatch.setenv("SUMMARY_BASE_URL", "https://api.example.com/v1")
+    monkeypatch.setenv("SUMMARY_MODEL", "deepseek-chat")
+    monkeypatch.setenv("SUMMARY_TIMEOUT_SECONDS", "120")
+    monkeypatch.setenv("SUMMARY_API_KEY", "summary-key")
+
+    settings = Settings(_env_file=None)
+
+    assert settings.summary_base_url == "https://api.example.com/v1"
+    assert settings.summary_model == "deepseek-chat"
+    assert settings.summary_timeout_seconds == 120
+    assert settings.summary_api_key == "summary-key"

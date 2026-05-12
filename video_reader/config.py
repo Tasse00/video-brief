@@ -27,3 +27,7 @@ class Settings(BaseSettings):
     vlm_timeout_seconds: int = Field(default=300, alias="VLM_TIMEOUT_SECONDS", gt=0)
     vlm_previous_chunk_count: int = Field(default=2, alias="VLM_PREVIOUS_CHUNK_COUNT", ge=0)
     vlm_api_key: str | None = Field(default=None, alias="VLM_API_KEY")
+    summary_base_url: str = Field(default="http://127.0.0.1:8080/v1", alias="SUMMARY_BASE_URL")
+    summary_model: str = Field(default="gpt-4.1-mini", alias="SUMMARY_MODEL")
+    summary_timeout_seconds: int = Field(default=300, alias="SUMMARY_TIMEOUT_SECONDS", gt=0)
+    summary_api_key: str | None = Field(default=None, alias="SUMMARY_API_KEY")
